@@ -1,0 +1,30 @@
+:name: Strive Delta (Path A core co-sim)
+:description: Stage 2 script for AXI-linked s_delta co-simulation in Renode.
+
+$name?="Strive Delta Core CoSim"
+$platform?=@strive_delta_renode.repl
+
+# Point to the Stage 1/2 verilated executable:
+$simExecutable?=@../build/Vs_delta_flatten_wrapper
+
+# Override this on invocation, e.g.:
+#   renode 'include @CORE_S_CORE64/renode/strive_delta_renode.resc; $firmware?=@/abs/path/fw.bin'
+$firmware?=@../firmware/hello.bin
+
+using sysbus
+mach create $name
+machine LoadPlatformDescription $platform
+
+# Socket mode: Renode starts verilated binary and injects ports/address.
+cpu SimulationPath $simExecutable
+cpu SimulationContext "{0} {1} {2}"
+
+showAnalyzer sysbus.uart0
+
+macro reset
+"""
+    sysbus LoadBinary $firmware 0x00000000
+    sysbus.cpu PC 0x0
+"""
+
+runMacro $reset
