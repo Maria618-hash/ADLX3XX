@@ -1,0 +1,39 @@
+using sysbus
+
+# ---------------------------------------------------------------------------
+# Stage 2 (Path A): s_delta core co-simulation in Renode
+# ---------------------------------------------------------------------------
+# Core/caches/FPU/frontend stay in RTL (verilated).
+# Memory + platform peripherals are modeled in Renode and accessed by AXI.
+# ---------------------------------------------------------------------------
+
+rom: Memory.MappedMemory @ sysbus 0x00000000
+    size: 0x00020000
+
+sram: Memory.MappedMemory @ sysbus 0x10000000
+    size: 0x00100000
+
+clint: IRQControllers.CoreLevelInterruptor @ sysbus 0x02000000
+    frequency: 50000000
+    [0,1] -> cpu@[3,7]
+
+plic: IRQControllers.PlatformLevelInterruptController @ sysbus 0x0C000000
+    numberOfSources: 64
+    numberOfContexts: 1
+    prioritiesEnabled: true
+    [1,63] -> cpu@11
+
+uart0: UART.NS16550 @ sysbus 0x10010000
+    frequency: 50000000
+    -> cpu@10
+
+# Stage 3+ expects CoSimulatedRiscV64 implementation with GPR/CSR mirrors.
+cpu: CoSimulated.CoSimulatedRiscV64 @ sysbus
+    cpuType: "s_delta"
+
+sysbus:
+    init add:
+        SilenceRange <0x10011000 0x1000> # SPI placeholder
+        SilenceRange <0x10012000 0x1000> # I2C placeholder
+        SilenceRange <0x10013000 0x1000> # CAN placeholder
+        SilenceRange <0x10014000 0x1000> # PWM/QEI placeholder
